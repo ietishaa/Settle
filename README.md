@@ -90,6 +90,8 @@ python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt   # 1. ins
 
 Each further `python -m pipelines.daily_flow` lands and processes the next day. Add `--no-prefect` to run the steps without the Prefect server.
 
+**Hosted demo (Streamlit Community Cloud).** A fresh clone has no `data/`, so the dashboard falls back to `demo/warehouse.duckdb`. This committed 18 MB snapshot holds the marts, audit, reconciliation, anomaly and forecast tables. Deploy with main file `dashboard/app.py` and Python 3.11. Streamlit installs `dashboard/requirements.txt`, and no secrets are needed. After a pipeline run, `python -m dashboard.build_demo_warehouse` refreshes the snapshot.
+
 Other entry points:
 
 ```bash

@@ -90,7 +90,8 @@ complete = periods[periods.is_complete]
 
 st.title("Settle — Finance Intelligence")
 st.caption("Mass-tort firm finance: automated daily from case management, ledger, funding and bank feeds. "
-           f"Data through {periods.data_through.max():%b %d, %Y}.")
+           f"Data through {periods.data_through.max():%b %d, %Y}."
+           + (" Demo snapshot of synthetic data." if D.DEFAULT_DB == D.DEMO_DB else ""))
 
 f1, f2, _ = st.columns([1, 3, 2])
 period_options = list(complete.period)[::-1]

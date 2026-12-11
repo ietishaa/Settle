@@ -8,7 +8,18 @@ import duckdb
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DB = Path(os.environ.get("SETTLE_WAREHOUSE", ROOT / "data" / "warehouse.duckdb"))
+LOCAL_DB = ROOT / "data" / "warehouse.duckdb"   # built by the pipeline; gitignored
+DEMO_DB = ROOT / "demo" / "warehouse.duckdb"    # committed snapshot for hosted deploys (dashboard/build_demo_warehouse.py)
+
+
+def _default_db() -> Path:
+    """SETTLE_WAREHOUSE if set, else the local pipeline warehouse, else the committed demo snapshot."""
+    if env := os.environ.get("SETTLE_WAREHOUSE"):
+        return Path(env)
+    return LOCAL_DB if LOCAL_DB.exists() else DEMO_DB
+
+
+DEFAULT_DB = _default_db()
 
 TORT_ORDER = ["HMESH", "TALC", "HAIR", "EARPL", "AFFF", "HERB"]
 # Reference categorical palette, slots 1-6 in fixed order (validated: adjacent CVD dE >= 11.8, normal >= 20.5).

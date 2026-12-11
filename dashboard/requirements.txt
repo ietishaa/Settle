@@ -1,0 +1,7 @@
+# Streamlit Community Cloud installs this file (it sits next to the entrypoint, so it wins over the root
+# requirements.txt). Dashboard runtime only: it reads the committed demo/warehouse.duckdb, no secrets needed.
+# duckdb is pinned to the version that wrote demo/warehouse.duckdb.
+duckdb==2.0.1
+streamlit==1.68.0
+plotly==7.2.0
+pandas==3.1.2
