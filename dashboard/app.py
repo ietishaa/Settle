@@ -46,6 +46,22 @@ def style(fig: go.Figure, height: int = 340, y_title: str | None = None) -> go.F
     return fig
 
 
+def signed_money(v: float | None) -> str:
+    """Whole-dollar table format with the minus sign before the dollar sign."""
+    if v is None or pd.isna(v):
+        return "–"
+    return f"-${abs(v):,.0f}" if v < 0 else f"${v:,.0f}"
+
+
+def plain_dates(df: pd.DataFrame) -> pd.DataFrame:
+    """Show midnight-only datetime columns as dates in tables."""
+    df = df.copy()
+    for c in df.columns:
+        if pd.api.types.is_datetime64_any_dtype(df[c]) and (df[c].dropna().dt.normalize() == df[c].dropna()).all():
+            df[c] = df[c].dt.date
+    return df
+
+
 def table(df: pd.DataFrame, label: str = "Data table") -> None:
     with st.expander(label):
         st.dataframe(df, width="stretch", hide_index=True)
@@ -139,8 +155,7 @@ with tabs[0]:
     st.subheader(f"Income statement — {period}")
     inc = load("income_statement", period)
     st.dataframe(
-        inc.drop(columns="line_type").style.format({c: "${:,.0f}" for c in ["current_month", "prior_month", "change"]},
-                                                   na_rep="–")
+        inc.drop(columns="line_type").style.format({c: signed_money for c in ["current_month", "prior_month", "change"]})
         .apply(lambda r: ["font-weight: bold" if inc.loc[r.name, "line_type"] == "subtotal" else ""] * len(r), axis=1),
         width="stretch", hide_index=True)
 
@@ -287,7 +302,7 @@ with tabs[5]:
         fig.update_layout(hovermode="y unified")
         st.plotly_chart(style(fig, 60 + 34 * len(counts)), width="stretch")
         sev = st.radio("Show", ["exception", "timing"], horizontal=True)
-        st.dataframe(exc[exc.severity == sev], width="stretch", hide_index=True)
+        st.dataframe(plain_dates(exc[exc.severity == sev]), width="stretch", hide_index=True)
 
 # --------------------------------------------------------------------------- anomalies
 with tabs[6]:
@@ -297,13 +312,17 @@ with tabs[6]:
     else:
         st.caption("Entities flagged by the latest anomaly run — rules learned from history plus an Isolation Forest "
                    "over journal-entry features. Most recent first.")
-        types = anomalies.assign(t=anomalies.predicted_types.str.split(", ")).explode("t")
-        counts = types.groupby("t").size().rename("n_flags").reset_index().sort_values("n_flags")
-        fig = px.bar(counts, x="n_flags", y="t", orientation="h", text="n_flags", color_discrete_sequence=["#257de0"])
-        fig.update_traces(textposition="outside", hovertemplate="%{y}: %{x} flags<extra></extra>")
+        counts = load("anomaly_counts")
+        counts = counts.assign(label=counts.anomaly_type.str.replace("_", " "))
+        st.subheader("Flags in the latest run, by anomaly type")
+        fig = px.bar(counts, x="n_flags", y="label", orientation="h", text="n_flags",
+                     color_discrete_sequence=["#257de0"])
+        fig.update_traces(textposition="outside", cliponaxis=False, hovertemplate="%{y}: %{x} flags<extra></extra>")
         fig.update_xaxes(range=[0, counts.n_flags.max() * 1.15], title=None)
         fig.update_yaxes(title=None)
         st.plotly_chart(style(fig, 60 + 34 * len(counts)), width="stretch")
-        pick = st.selectbox("Anomaly type", ["All"] + counts.t.tolist()[::-1])
+        types = sorted(t for t in anomalies.predicted_types.str.split(", ").explode().unique()
+                       if t != "statistical_outlier")
+        pick = st.selectbox("Anomaly type", ["All"] + types)
         shown = anomalies if pick == "All" else anomalies[anomalies.predicted_types.str.contains(pick, regex=False)]
-        st.dataframe(shown, width="stretch", hide_index=True)
+        st.dataframe(plain_dates(shown), width="stretch", hide_index=True)

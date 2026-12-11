@@ -175,6 +175,21 @@ def anomaly_scores(con: duckdb.DuckDBPyConnection, limit: int = 500) -> pd.DataF
     """)
 
 
+def anomaly_counts(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Flag counts by anomaly type for the whole latest run; forest-only outliers count as the review queue."""
+    if not has_table(con, "audit", "anomaly_scores"):
+        return pd.DataFrame()
+    return _df(con, """
+        WITH latest AS (SELECT * FROM audit.anomaly_scores
+                        WHERE run_id = (SELECT run_id FROM audit.anomaly_scores ORDER BY scored_at DESC LIMIT 1))
+        SELECT CASE WHEN t = 'statistical_outlier' THEN 'review queue (forest outlier only)' ELSE t END AS anomaly_type,
+               count(*) AS n_flags
+        FROM (SELECT unnest(string_split(predicted_types, ', ')) AS t, is_flagged FROM latest)
+        WHERE t <> 'statistical_outlier' OR NOT is_flagged
+        GROUP BY 1 ORDER BY 2
+    """)
+
+
 def cash_forecast(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Latest 13-week cash forecast (Phase 6), if present."""
     if not has_table(con, "ml", "cash_forecast"):

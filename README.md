@@ -195,17 +195,35 @@ The close commentary computes its facts deterministically: material variances de
 
 ## Screenshots
 
-_Placeholder. Run the dashboard and add captures to `docs/screenshots/`:_
+These screenshots show the Streamlit dashboard (`streamlit run dashboard/app.py`) on the default seed, with data through 2026-12-08. Every tab shares the same header: month and tort filters plus eight headline KPIs.
 
-| Tab | File |
-|---|---|
-| Performance (KPIs, P&L trend) | `docs/screenshots/performance.png` |
-| Torts (margin by tort) | `docs/screenshots/torts.png` |
-| Pipeline (expected value) | `docs/screenshots/pipeline.png` |
-| Cash & funding (runway, 13-week forecast) | `docs/screenshots/cash.png` |
-| Data quality (check results) | `docs/screenshots/data_quality.png` |
-| Reconciliation (exceptions) | `docs/screenshots/reconciliation.png` |
-| Anomalies | `docs/screenshots/anomalies.png` |
+**Performance:** fee revenue by tort, monthly net income, and the income statement against the prior month.
+
+![Performance tab](docs/screenshots/performance.png)
+
+**Torts:** trailing-12-month contribution margin, acquisition cost per signed case, and days from intake to settlement.
+
+![Torts tab](docs/screenshots/torts.png)
+
+**Pipeline:** expected net fees in open cases by stage, how that value has moved over time, and the capital-allocation plan.
+
+![Pipeline tab](docs/screenshots/pipeline.png)
+
+**Cash & funding:** operating cash against the facility balance, cash runway, and the 13-week forecast with a 10th-percentile (p10) downside band.
+
+![Cash & funding tab](docs/screenshots/cash.png)
+
+**Data quality:** the latest run of every control, plus the share of records passing validation each month.
+
+![Data quality tab](docs/screenshots/data_quality.png)
+
+**Reconciliation:** open exceptions by reconciliation and type, timing items, and the exceptions report.
+
+![Reconciliation tab](docs/screenshots/reconciliation.png)
+
+**Anomalies:** flags from the latest anomaly run by type, and the review queue of outliers flagged only by the Isolation Forest.
+
+![Anomalies tab](docs/screenshots/anomalies.png)
 
 ## Domain model
 
