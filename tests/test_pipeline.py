@@ -54,6 +54,15 @@ def test_close_packages_built_for_elapsed_months(pipeline_run):
             "KPIs", "Close Adjustments", "Variance Analysis", "Reconciliations", "Data Quality"} <= set(wb.sheetnames)
     tb = list(wb["Trial Balance"].iter_rows(min_row=2, values_only=True))
     assert round(sum(r[3] for r in tb), 2) == round(sum(r[4] for r in tb), 2)
+    con = connect(cfg.db_path)
+    try:  # the preliminary package lands on the first business day after month end
+        bdays = con.execute("SELECT business_days_after_month_end FROM audit.close_packages WHERE period = ?",
+                            [f"{BACKFILL_END:%Y-%m}"]).fetchall()
+    finally:
+        con.close()
+    assert bdays == [(1,)]
+    cells = " ".join(str(v) for row in wb["Variance Analysis"].iter_rows(values_only=True) for v in row if v)
+    assert "versus" in cells  # variance commentary (template offline) is attached
 
 
 def test_rerunning_same_day_is_a_no_op_for_data(pipeline_run):
