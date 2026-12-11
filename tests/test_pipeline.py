@@ -28,7 +28,8 @@ def pipeline_run(backfill, tmp_path_factory):
 def test_pipeline_runs_every_step_and_succeeds(pipeline_run):
     cfg, res = pipeline_run
     assert res.status == "success" and res.as_of == NEXT_DAY
-    assert list(res.steps) == ["generate", "ingest", "dbt_run", "dbt_test", "controls", "recon", "anomalies", "reports"]
+    assert list(res.steps) == ["generate", "ingest", "dbt_run", "dbt_test", "controls", "recon", "anomalies",
+                                 "forecasts", "reports"]
     assert (cfg.data_dir / "raw" / "bank_feed" / NEXT_DAY.isoformat()).exists()
 
 

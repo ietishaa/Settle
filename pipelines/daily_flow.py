@@ -1,6 +1,6 @@
 """Daily finance pipeline (Prefect):
 
-    generate -> ingest -> dbt run -> dbt test -> controls -> recon -> anomalies -> reports
+    generate -> ingest -> dbt run -> dbt test -> controls -> recon -> anomalies -> forecasts -> reports
 
 Every step is a plain function so the same pipeline runs under Prefect
 (``python -m pipelines.daily_flow``) or directly (``--no-prefect``, and in
@@ -117,6 +117,22 @@ def step_anomalies(cfg: PipelineConfig, con, run_id: str, as_of: date) -> dict[s
     return score_and_store(con, run_id, as_of)
 
 
+def step_forecasts(cfg: PipelineConfig, con, run_id: str, as_of: date) -> dict[str, Any]:
+    """Refresh the 13-week cash forecast and capital plan daily; retrain the settlement model on Mondays."""
+    from ml import capital_allocation, forecast_cash, settlement_model
+
+    out: dict[str, Any] = {}
+    fc = forecast_cash.run(con, as_of + timedelta(days=1))
+    out["cash_13wk_mape"] = round(fc["metrics"]["driver"]["mape_13wk_net_cash_flow"], 4)
+    has_scores = con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'ml' "
+                             "AND table_name = 'case_scores'").fetchall()[0][0]
+    if as_of.weekday() == 0 or not has_scores:
+        sm = settlement_model.run(con, as_of)
+        out["settlement_auc"] = round(sm["metrics"][sm["metrics"]["selected_model"]]["auc"], 4)
+    out["capital_plan_npv"] = round(capital_allocation.run(con, as_of)["summary"]["expected_npv"], 2)
+    return out
+
+
 def step_reports(cfg: PipelineConfig, con, run_id: str, as_of: date) -> list[str]:
     """Close package for the latest elapsed month: preliminary on day 1, final once close entries post."""
     from reporting.month_end_close import build_close_package, is_closed
@@ -164,6 +180,7 @@ def run_pipeline(cfg: PipelineConfig, wrap: Callable[[Step, str], Step] = lambda
         result.steps["controls"] = call("controls", step_controls, cfg, con, run_id, as_of)
         result.steps["recon"] = call("recon", step_recon, cfg, con, run_id, as_of)
         result.steps["anomalies"] = call("anomalies", step_anomalies, cfg, con, run_id, as_of)
+        result.steps["forecasts"] = call("forecasts", step_forecasts, cfg, con, run_id, as_of)
         result.steps["reports"] = call("reports", step_reports, cfg, con, run_id, as_of)
         result.status = "success"
     except Exception as exc:

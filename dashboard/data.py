@@ -171,3 +171,23 @@ def anomaly_scores(con: duckdb.DuckDBPyConnection, limit: int = 200) -> pd.DataF
         WHERE run_id = (SELECT run_id FROM audit.anomaly_scores ORDER BY scored_at DESC LIMIT 1) AND is_flagged
         ORDER BY anomaly_score DESC LIMIT {int(limit)}
     """)
+
+
+def cash_forecast(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Latest 13-week cash forecast (Phase 6), if present."""
+    if not has_table(con, "ml", "cash_forecast"):
+        return pd.DataFrame()
+    return _df(con, "SELECT * FROM ml.cash_forecast WHERE as_of = (SELECT max(as_of) FROM ml.cash_forecast) "
+                    "ORDER BY week_start")
+
+
+def capital_allocation(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Latest capital allocation recommendation by tort (Phase 6), if present."""
+    if not has_table(con, "ml", "capital_allocation"):
+        return pd.DataFrame()
+    return _df(con, """
+        SELECT tort_id, recommendation, funded_cases, quarterly_run_rate, capital, expected_npv, npv_per_case,
+               npv_per_dollar, annualized_return, p_settle, cac, years_to_cash, budget
+        FROM ml.capital_allocation WHERE as_of = (SELECT max(as_of) FROM ml.capital_allocation)
+        ORDER BY npv_per_dollar DESC
+    """)

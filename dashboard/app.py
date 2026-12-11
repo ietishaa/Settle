@@ -51,14 +51,14 @@ def table(df: pd.DataFrame, label: str = "Data table") -> None:
         st.dataframe(df, width="stretch", hide_index=True)
 
 
-@st.cache_resource
-def get_connection():
-    return D.connect()
-
-
 @st.cache_data(ttl=300)
 def load(name: str, *args):
-    return getattr(D, name)(get_connection(), *args)
+    """Open a short-lived read-only connection per query so the daily pipeline can still take the write lock."""
+    con = D.connect()
+    try:
+        return getattr(D, name)(con, *args)
+    finally:
+        con.close()
 
 
 # --------------------------------------------------------------------------- page
@@ -189,6 +189,15 @@ with tabs[2]:
         fig.update_traces(hovertemplate="%{y:$,.0f}")
         st.plotly_chart(style(fig, y_title="USD"), width="stretch")
     st.caption("Expected value = empirical P(settle | tort, stage) × average net fee per settlement for the tort.")
+    alloc = load("capital_allocation")
+    if not alloc.empty:
+        st.subheader("Capital allocation — next quarter's case acquisition")
+        st.caption(f"Budget {money(float(alloc.budget.iloc[0]))} from the 13-week cash forecast downside plus facility "
+                   "headroom, less the cash floor. Funded greedily by NPV per dollar (facility rate 14%).")
+        st.dataframe(alloc.drop(columns="budget").style.format(
+            {"capital": "${:,.0f}", "expected_npv": "${:,.0f}", "npv_per_case": "${:,.0f}", "cac": "${:,.0f}",
+             "npv_per_dollar": "{:.2f}", "annualized_return": "{:.0%}", "p_settle": "{:.0%}",
+             "years_to_cash": "{:.1f}", "quarterly_run_rate": "{:.0f}"}), width="stretch", hide_index=True)
     table(pipe.pivot_table(index="tort_id", columns="stage", values="open_cases", aggfunc="sum")
           .reindex(columns=[s.replace("_", " ") for s in D.STAGE_ORDER]).reset_index(), "Open cases by tort and stage")
 
@@ -215,6 +224,21 @@ with tabs[3]:
         fig.update_yaxes(rangemode="tozero")
         st.plotly_chart(style(fig, y_title="months"), width="stretch")
     st.caption("Runway = (operating cash + undrawn facility) ÷ trailing-3-month average operating outflows.")
+    fc = load("cash_forecast")
+    if not fc.empty:
+        st.subheader(f"13-week operating cash forecast (before financing), from {pd.Timestamp(fc.as_of.iloc[0]):%b %d, %Y}")
+        fig = go.Figure()
+        if "projected_cash_p10" in fc:
+            fig.add_trace(go.Scatter(x=fc.week_start, y=fc.projected_cash_p10, name="p10 (downside)",
+                                     line=dict(color="#84b9f3", width=2, dash="dot"), hovertemplate="%{y:$,.0f}"))
+        fig.add_trace(go.Scatter(x=fc.week_start, y=fc.projected_operating_cash, name="Forecast",
+                                 line=dict(color="#257de0", width=2), mode="lines+markers", marker=dict(size=8),
+                                 hovertemplate="%{y:$,.0f}"))
+        fig.update_yaxes(rangemode="tozero")
+        st.plotly_chart(style(fig, 300, "USD"), width="stretch")
+        st.caption("Driver-based: fee receivables and agreed settlements pushed through empirical settlement-to-cash "
+                   "lags, payroll on schedule, other outflows at run-rate. Band = backtest residual p10.")
+        table(fc.drop(columns=["as_of"]).round({c: 0 for c in fc.select_dtypes("number").columns}), "Forecast table")
     table(kpis.loc[:period, ["operating_cash", "facility_outstanding", "facility_utilization_pct",
                              "cash_runway_months", "dso_settlements_days"]].reset_index(), "Treasury KPIs")
 
