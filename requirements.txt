@@ -23,3 +23,7 @@ pandas>=2.2
 
 # Phase 6-7: forecasting, settlement model, anomaly detection
 scikit-learn>=1.5
+
+# Phase 8: finance agent + close commentary (Claude via the Anthropic API)
+anthropic>=2.20
+python-dotenv>=1.0

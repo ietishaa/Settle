@@ -135,6 +135,7 @@ def step_forecasts(cfg: PipelineConfig, con, run_id: str, as_of: date) -> dict[s
 
 def step_reports(cfg: PipelineConfig, con, run_id: str, as_of: date) -> list[str]:
     """Close package for the latest elapsed month: preliminary on day 1, final once close entries post."""
+    from agent.close_commentary import commentary_for_package
     from reporting.month_end_close import build_close_package, is_closed
 
     rows = con.execute("SELECT period FROM marts.rpt_months WHERE month_end < ? ORDER BY period DESC LIMIT 2",
@@ -149,7 +150,9 @@ def step_reports(cfg: PipelineConfig, con, run_id: str, as_of: date) -> list[str
         exists = con.execute("SELECT count(*) FROM audit.close_packages WHERE period = ? AND status = ?",
                              [period, status]).fetchall()[0][0]
         if not exists:
-            pkg = build_close_package(con, period, cfg.report_dir / "close", run_id, generated_on=as_of)
+            commentary = commentary_for_package(con, period, status)  # Claude if a key is set, else template
+            pkg = build_close_package(con, period, cfg.report_dir / "close", run_id, generated_on=as_of,
+                                      commentary=commentary)
             built.append(f"{pkg.period}:{pkg.status}")
     return built
 
