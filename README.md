@@ -195,9 +195,11 @@ The close commentary computes its facts deterministically: material variances de
 
 ## Screenshots
 
-These screenshots show the Streamlit dashboard (`streamlit run dashboard/app.py`) on the default seed, with data through 2026-12-08. Every tab shares the same header: month and tort filters plus eight headline KPIs.
+These screenshots show the Streamlit dashboard (`streamlit run dashboard/app.py`) on the default seed, with data through 2026-12-08 and **October 2026**, the latest closed month, selected. The first screenshot includes the header shared by every tab: month and tort filters plus eight headline KPIs. The others are cropped to the tab content.
 
-**Performance:** fee revenue by tort, monthly net income, and the income statement against the prior month.
+The month filter drives the Performance and Torts tabs and the pipeline-by-stage chart. Cash, data quality, reconciliation and anomalies always show the latest daily run, here 2026-12-08.
+
+**Performance:** October 2026 shows fee revenue of $6.9M, up $1.1M on September, a 67.5% net margin and a 5-business-day manual close. Below that are fee revenue by tort, monthly net income, and the income statement against September.
 
 ![Performance tab](docs/screenshots/performance.png)
 
