@@ -11,3 +11,7 @@ pytest>=8.0
 # Phase 2: transformations
 dbt-core>=1.10
 dbt-duckdb>=1.9
+
+# Phase 4: orchestration + close package
+prefect>=3.0
+openpyxl>=3.1
