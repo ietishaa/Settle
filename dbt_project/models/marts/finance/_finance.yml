@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar spine 2020-2028 with period, month boundaries and business-day flags.
+    columns:
+      - {name: date_day, data_tests: [unique, not_null]}
+  - name: dim_account
+    description: Chart of accounts mapped to statement, report section and cash-flow section.
+    columns:
+      - {name: account_id, data_tests: [unique, not_null]}
+      - name: cash_flow_section
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [cash, operating_noncash, investing, financing, operating_working_capital, net_income]
+  - name: dim_case
+    description: One row per case with claimant, tort, milestones and settlement terms.
+    columns:
+      - {name: case_id, data_tests: [unique, not_null]}
+      - {name: current_stage, data_tests: [not_null]}
+  - name: fct_gl
+    description: General ledger at journal-line grain. net_debit = debit - credit.
+    data_tests:
+      - unique_combination: {arguments: {columns: [journal_id, line_no]}}
+    columns:
+      - {name: journal_id, data_tests: [not_null]}
+      - name: account_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_account'), field: account_id}}
+      - name: case_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_case'), field: case_id}}
+  - name: fct_cash
+    description: Bank transactions with cash category and running balance per account.
+    columns:
+      - {name: bank_txn_id, data_tests: [unique, not_null]}
+      - name: cash_category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [unidentified, settlement_receipt, trust_transfer, client_disbursement, referral_fee,
+                         payroll, funding_draw, funding_repayment, funding_interest, partner_distribution,
+                         bank_fee, vendor_payment]
+  - name: fct_case_economics
+    description: Per-case unit economics and expected value of open cases.
+    columns:
+      - {name: case_id, data_tests: [unique, not_null]}
+      - name: p_settle
+        data_tests:
+          - not_null

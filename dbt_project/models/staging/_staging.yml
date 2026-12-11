@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: stg_case_management__torts
+    columns:
+      - {name: tort_id, data_tests: [unique, not_null]}
+  - name: stg_case_management__claimants
+    columns:
+      - {name: claimant_id, data_tests: [unique, not_null]}
+  - name: stg_case_management__cases
+    columns:
+      - {name: case_id, data_tests: [unique, not_null]}
+      - name: tort_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_case_management__torts'), field: tort_id}}
+      - name: claimant_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_case_management__claimants'), field: claimant_id}}
+  - name: stg_case_management__case_stage_events
+    columns:
+      - {name: event_id, data_tests: [unique, not_null]}
+      - name: to_stage
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [intake, retained, records_collection, filed, discovery,
+                         settlement_negotiation, settled, dismissed, dropped]
+  - name: stg_case_management__settlements
+    columns:
+      - {name: settlement_id, data_tests: [unique, not_null]}
+      - name: settlement_status
+        data_tests:
+          - accepted_values: {arguments: {values: [agreed, finalized, funded]}}
+  - name: stg_accounting_ledger__accounts
+    columns:
+      - {name: account_id, data_tests: [unique, not_null]}
+  - name: stg_accounting_ledger__vendors
+    columns:
+      - {name: vendor_id, data_tests: [unique, not_null]}
+  - name: stg_accounting_ledger__ap_invoices
+    columns:
+      - {name: invoice_id, data_tests: [unique, not_null]}
+  - name: stg_accounting_ledger__ap_payments
+    columns:
+      - {name: payment_id, data_tests: [unique, not_null]}
+      - name: invoice_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_accounting_ledger__ap_invoices'), field: invoice_id}}
+  - name: stg_accounting_ledger__journal_entries
+    columns:
+      - {name: journal_id, data_tests: [unique, not_null]}
+  - name: stg_accounting_ledger__journal_lines
+    columns:
+      - {name: journal_id, data_tests: [not_null]}
+      - name: account_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_accounting_ledger__accounts'), field: account_id}}
+  - name: stg_litigation_funding__facility_transactions
+    columns:
+      - {name: txn_id, data_tests: [unique, not_null]}
+  - name: stg_bank_feed__transactions
+    columns:
+      - {name: bank_txn_id, data_tests: [unique, not_null]}

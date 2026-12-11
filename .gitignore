@@ -4,3 +4,7 @@ __pycache__/
 .pytest_cache/
 .env
 data/
+dbt_project/target/
+dbt_project/logs/
+dbt_project/.user.yml
+logs/

@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: rpt_months
+    description: Reporting periods spanning the general ledger.
+    columns:
+      - {name: period, data_tests: [unique, not_null]}
+  - name: rpt_income_statement
+    description: Monthly income statement, long format, with subtotals and an is_closed flag.
+    data_tests:
+      - unique_combination: {arguments: {columns: [period, line_item]}}
+  - name: rpt_balance_sheet
+    description: Month-end balance sheet, long format; retained earnings = cumulative net income.
+    data_tests:
+      - unique_combination: {arguments: {columns: [period, line_item]}}
+  - name: rpt_cash_flow
+    description: Monthly cash flow statement (indirect), cash includes restricted IOLTA cash.
+    data_tests:
+      - unique_combination: {arguments: {columns: [period, line_item]}}
+  - name: rpt_kpis
+    description: KPI framework in long format (period x kpi x dimension). Percentages are 0-100.
+    data_tests:
+      - unique_combination: {arguments: {columns: [period, kpi, dimension]}}
+    columns:
+      - name: kpi
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [revenue, net_income, net_margin_pct, contribution_margin_pct, gross_settlement_volume,
+                         cost_per_signed_case, client_acquisition_cost, case_cost_recovery_rate_pct,
+                         avg_days_to_settlement, pipeline_expected_value, open_cases, operating_cash,
+                         cash_runway_months, facility_outstanding, facility_utilization_pct, dso_settlements_days,
+                         avg_days_finalized_to_funded, close_cycle_business_days, pct_records_passing_validation]

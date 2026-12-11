@@ -1,0 +1,30 @@
+version: 2
+
+sources:
+  - name: case_management
+    schema: raw
+    tables:
+      - {name: torts, identifier: case_management__torts}
+      - {name: claimants, identifier: case_management__claimants}
+      - {name: cases, identifier: case_management__cases}
+      - {name: case_stage_events, identifier: case_management__case_stage_events}
+      - {name: settlements, identifier: case_management__settlements}
+  - name: accounting_ledger
+    schema: raw
+    tables:
+      - {name: chart_of_accounts, identifier: accounting_ledger__chart_of_accounts}
+      - {name: vendors, identifier: accounting_ledger__vendors}
+      - {name: ap_invoices, identifier: accounting_ledger__ap_invoices}
+      - {name: ap_payments, identifier: accounting_ledger__ap_payments}
+      - {name: gl_journal_entries, identifier: accounting_ledger__gl_journal_entries}
+      - {name: gl_journal_lines, identifier: accounting_ledger__gl_journal_lines}
+  - name: litigation_funding
+    schema: raw
+    tables:
+      - {name: credit_facilities, identifier: litigation_funding__credit_facilities}
+      - {name: facility_transactions, identifier: litigation_funding__facility_transactions}
+  - name: bank_feed
+    schema: raw
+    tables:
+      - {name: bank_accounts, identifier: bank_feed__bank_accounts}
+      - {name: bank_transactions, identifier: bank_feed__bank_transactions}

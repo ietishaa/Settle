@@ -1,0 +1,10 @@
+# Run via `python -m pipelines.transform`, which sets SETTLE_WAREHOUSE to an absolute path.
+settle:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('SETTLE_WAREHOUSE', '../data/warehouse.duckdb') }}"
+      threads: 1
+      settings:
+        TimeZone: UTC

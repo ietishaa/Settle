@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: int_case_stage_spells
+    description: One row per stage occupied by a case; stage_end null for the current stage.
+  - name: int_case_milestones
+    description: First date each case reached each stage, current stage and terminal outcome.
+    columns:
+      - {name: case_id, data_tests: [unique, not_null]}
+      - {name: current_stage, data_tests: [not_null]}
+  - name: int_case_gl_rollup
+    description: Per-case costs, write-offs, fee revenue and referral fees from GL lines carrying a case_id.
+    columns:
+      - {name: case_id, data_tests: [unique]}
+  - name: int_case_marketing_allocation
+    description: Lead-gen spend per tort-day spread evenly over that day's intakes.
+    columns:
+      - {name: case_id, data_tests: [unique]}
+  - name: int_stage_settlement_rates
+    description: Empirical P(settle | tort, stage reached) and average net fee per settlement.
+  - name: int_record_validation
+    description: Rule-level validation flags for invoices, payments and stage events.
+    columns:
+      - name: record_type
+        data_tests:
+          - accepted_values: {arguments: {values: [ap_invoice, ap_payment, case_stage_event]}}
