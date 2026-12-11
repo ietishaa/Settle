@@ -1,19 +1,7 @@
 """Integration: ingest the 2-year backfill and run the whole dbt project (models + tests)."""
 from __future__ import annotations
 
-import pytest
-
-from pipelines.ingest import connect, ingest
-from pipelines.transform import run_dbt
-
-
-@pytest.fixture(scope="session")
-def warehouse(backfill, tmp_path_factory):
-    data_dir, _ = backfill
-    db = tmp_path_factory.mktemp("wh") / "warehouse.duckdb"
-    ingest(data_dir, db)
-    result = run_dbt(["build"], db)
-    return db, result
+from pipelines.ingest import connect
 
 
 def test_dbt_build_succeeds(warehouse):

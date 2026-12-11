@@ -10,6 +10,8 @@ import pytest
 from generators import config as C
 from generators.schemas import COLUMNS
 from generators.simulation import Simulation, generate
+from pipelines.ingest import ingest
+from pipelines.transform import run_dbt
 
 BACKFILL_END = C.SIM_START + timedelta(days=C.BACKFILL_DAYS - 1)
 
@@ -32,3 +34,13 @@ def db(backfill: tuple[Path, Simulation]) -> duckdb.DuckDBPyConnection:
         name = "ground_truth" if system == "ground_truth" else f"{system}__{table}"
         con.execute(f"CREATE VIEW {name} AS SELECT * FROM read_parquet('{base}/*/{table}.parquet')")
     return con
+
+
+@pytest.fixture(scope="session")
+def warehouse(backfill, tmp_path_factory):
+    """Backfill ingested and built with dbt; returns (db_path, dbt_result)."""
+    data_dir, _ = backfill
+    db = tmp_path_factory.mktemp("wh") / "warehouse.duckdb"
+    ingest(data_dir, db)
+    result = run_dbt(["build"], db)
+    return db, result
