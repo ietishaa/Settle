@@ -295,5 +295,15 @@ with tabs[6]:
     if anomalies.empty:
         st.info("No anomaly-detection run yet.")
     else:
-        st.caption("Journal entries flagged by the latest anomaly run (Isolation Forest + rules), highest score first.")
-        st.dataframe(anomalies, width="stretch", hide_index=True)
+        st.caption("Entities flagged by the latest anomaly run — rules learned from history plus an Isolation Forest "
+                   "over journal-entry features. Most recent first.")
+        types = anomalies.assign(t=anomalies.predicted_types.str.split(", ")).explode("t")
+        counts = types.groupby("t").size().rename("n_flags").reset_index().sort_values("n_flags")
+        fig = px.bar(counts, x="n_flags", y="t", orientation="h", text="n_flags", color_discrete_sequence=["#257de0"])
+        fig.update_traces(textposition="outside", hovertemplate="%{y}: %{x} flags<extra></extra>")
+        fig.update_xaxes(range=[0, counts.n_flags.max() * 1.15], title=None)
+        fig.update_yaxes(title=None)
+        st.plotly_chart(style(fig, 60 + 34 * len(counts)), width="stretch")
+        pick = st.selectbox("Anomaly type", ["All"] + counts.t.tolist()[::-1])
+        shown = anomalies if pick == "All" else anomalies[anomalies.predicted_types.str.contains(pick, regex=False)]
+        st.dataframe(shown, width="stretch", hide_index=True)

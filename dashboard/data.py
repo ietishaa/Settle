@@ -162,14 +162,16 @@ def recon_exceptions(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """, [run_id])
 
 
-def anomaly_scores(con: duckdb.DuckDBPyConnection, limit: int = 200) -> pd.DataFrame:
-    """Top-scored journal entries from the latest anomaly run (Phase 7), if present."""
+def anomaly_scores(con: duckdb.DuckDBPyConnection, limit: int = 500) -> pd.DataFrame:
+    """Most recent flagged entities from the latest anomaly run (Phase 7), if present."""
     if not has_table(con, "marts", "anomaly_scores") and not has_table(con, "audit", "anomaly_scores"):
         return pd.DataFrame()
     return _df(con, f"""
-        SELECT * FROM audit.anomaly_scores
+        SELECT entry_date, predicted_types, entity_type, entity_id, amount, created_by, description, reasons,
+               detectors, round(anomaly_score, 3) AS anomaly_score
+        FROM audit.anomaly_scores
         WHERE run_id = (SELECT run_id FROM audit.anomaly_scores ORDER BY scored_at DESC LIMIT 1) AND is_flagged
-        ORDER BY anomaly_score DESC LIMIT {int(limit)}
+        ORDER BY entry_date DESC NULLS LAST, anomaly_score DESC NULLS LAST LIMIT {int(limit)}
     """)
 
 
