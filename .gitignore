@@ -9,3 +9,5 @@ dbt_project/logs/
 dbt_project/.user.yml
 logs/
 .prefect/
+.DS_Store
+.Rhistory

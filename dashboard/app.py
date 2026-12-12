@@ -95,8 +95,11 @@ st.caption("Mass-tort firm finance: automated daily from case management, ledger
 
 f1, f2, _ = st.columns([1, 3, 2])
 period_options = list(complete.period)[::-1]
-period = f1.selectbox("Month", period_options, index=0,
-                      format_func=lambda p: p + ("" if complete.set_index("period").is_closed[p] else " (pre-close)"))
+closed = complete.set_index("period").is_closed
+# default to the latest closed month; fall back to the latest complete month if none has closed yet
+default_idx = next((i for i, p in enumerate(period_options) if closed[p]), 0)
+period = f1.selectbox("Month", period_options, index=default_idx,
+                      format_func=lambda p: p + ("" if closed[p] else " (pre-close)"))
 torts = f2.multiselect("Torts", D.TORT_ORDER, default=D.TORT_ORDER)
 prior = kpis.index[kpis.index.get_loc(period) - 1] if kpis.index.get_loc(period) > 0 else None
 

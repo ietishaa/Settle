@@ -2,7 +2,7 @@
 
 **AI-powered finance automation for a mass-tort law firm: daily books, reconciliations, forecasts and anomaly alerts, with no spreadsheets.**
 
-**Live demo:** [link coming soon](#)
+**Live demo:** [settle-org.streamlit.app](https://settle-org.streamlit.app)
 
 ![Settle executive dashboard, Performance tab](docs/screenshots/performance.png)
 

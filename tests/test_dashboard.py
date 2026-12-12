@@ -58,3 +58,10 @@ def test_app_renders_every_tab_without_errors(dash_db, monkeypatch):
             "Records passing validation"} <= set(labels)
     assert [t.label for t in at.tabs] == ["Performance", "Torts", "Pipeline", "Cash & funding", "Data quality",
                                           "Reconciliation", "Anomalies"]
+    month = next(s for s in at.selectbox if s.label == "Month")
+    con = D.connect(dash_db)
+    try:
+        latest_closed = con.execute("SELECT max(period) FROM marts.rpt_income_statement WHERE is_closed").fetchall()[0][0]
+    finally:
+        con.close()
+    assert month.value == latest_closed  # defaults to the latest closed month, not the pre-close one
